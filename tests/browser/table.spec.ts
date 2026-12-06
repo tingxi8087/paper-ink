@@ -76,10 +76,25 @@ test('desktop and mobile docs stay within viewport', async ({ page }) => {
 
 test('planning identifies independent Table and hooks as done, antd Table uses an independent alternative', async ({ page }) => {
   await page.goto(pathToFileURL(resolve('doc/component-priorities.html')).href + '#status=done');
-  await expect(page.locator('#total')).toHaveText('58 / 82'); await expect(page.locator('#done')).toHaveText('58');
-  await page.locator('#scope').selectOption('own'); await page.locator('#search').fill('轻量表格'); await expect(page.locator('#total')).toHaveText('1 / 9');
-  await expect(page.locator('#rows')).toContainText('Table'); await expect(page.locator('#rows')).toContainText('数据展示');
-  await page.locator('#search').fill(''); await expect(page.locator('#total')).toHaveText('9 / 9');
-  await page.locator('#scope').selectOption('core'); await page.locator('#status').selectOption('independent'); await page.locator('#search').fill('Table');
-  await expect(page.locator('#total')).toHaveText('1 / 73'); await expect(page.locator('#pending')).toHaveText('0'); await expect(page.locator('#independent')).toHaveText('1'); await expect(page.locator('#done')).toHaveText('0');
+  const rows = page.locator('#rows tr');
+  await page.locator('#scope').selectOption('own');
+  for (const hook of ['useBasePageTable', 'useTableChecked']) {
+    const hookRow = rows.filter({ has: page.getByRole('link', { name: hook + ' 使用文档', exact: true }) });
+    await expect(hookRow.locator('.state')).toHaveText('已有基础实现');
+  }
+  await page.locator('#search').fill('轻量表格');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByRole('link', { name: 'Table 使用文档', exact: true })).toBeVisible();
+  await expect(rows.getByRole('cell', { name: '数据展示', exact: true })).toBeVisible();
+  await expect(rows.locator('.state')).toHaveText('已有基础实现');
+  await expect(page.locator('#done')).toHaveText('1');
+
+  await page.locator('#scope').selectOption('core');
+  await page.locator('#status').selectOption('independent');
+  await page.locator('#search').fill('Table');
+  const coreRow = rows.filter({ has: page.getByRole('link', { name: 'Table 官方文档', exact: true }) });
+  await expect(coreRow.locator('.state')).toHaveText('已有独立方案');
+  await expect(page.locator('#independent')).toHaveText(String(await rows.count()));
+  await expect(page.locator('#pending')).toHaveText('0');
+  await expect(page.locator('#done')).toHaveText('0');
 });

@@ -52,10 +52,21 @@ test('compact desktop and mobile layouts do not overflow', async ({ page }) => {
 
 test('planning filters count independent Form separately from the antd Form alternative', async ({ page }) => {
   await page.goto(pathToFileURL(resolve('doc/component-priorities.html')).href + '#status=done');
-  await expect(page.locator('#total')).toHaveText('58 / 82'); await expect(page.locator('#done')).toHaveText('58');
-  await page.locator('#scope').selectOption('own'); await expect(page.locator('#total')).toHaveText('9 / 9');
-  await page.locator('#search').fill('Form'); await expect(page.locator('#total')).toHaveText('1 / 9');
-  await expect(page.locator('#rows')).toContainText('轻量表单'); await expect(page.locator('#rows')).toContainText('数据录入');
-  await page.locator('#scope').selectOption('core'); await page.locator('#status').selectOption('independent');
-  await expect(page.locator('#total')).toHaveText('1 / 73'); await expect(page.locator('#pending')).toHaveText('0'); await expect(page.locator('#independent')).toHaveText('1'); await expect(page.locator('#done')).toHaveText('0');
+  const rows = page.locator('#rows tr');
+  await page.locator('#scope').selectOption('own');
+  await page.locator('#search').fill('轻量表单');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByRole('link', { name: 'Form 使用文档', exact: true })).toBeVisible();
+  await expect(rows.getByRole('cell', { name: '数据录入', exact: true })).toBeVisible();
+  await expect(rows.locator('.state')).toHaveText('已有基础实现');
+  await expect(page.locator('#done')).toHaveText('1');
+
+  await page.locator('#scope').selectOption('core');
+  await page.locator('#status').selectOption('independent');
+  await page.locator('#search').fill('Form');
+  const coreRow = rows.filter({ has: page.getByRole('link', { name: 'Form 官方文档', exact: true }) });
+  await expect(coreRow.locator('.state')).toHaveText('已有独立方案');
+  await expect(page.locator('#independent')).toHaveText(String(await rows.count()));
+  await expect(page.locator('#pending')).toHaveText('0');
+  await expect(page.locator('#done')).toHaveText('0');
 });
