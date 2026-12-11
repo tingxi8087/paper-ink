@@ -20,3 +20,23 @@ test('collapse retains values and extra actions keep panel unchanged',async({pag
 test('skeleton reveals content when loading switch is cleared',async({page})=>{
  await page.goto('/#/skeleton', {waitUntil: 'domcontentloaded'});const demo=page.getByRole('region',{name:'内容加载切换'});await expect(demo.getByRole('status')).toHaveAttribute('aria-busy','true');await demo.getByRole('switch',{name:'加载状态'}).click();await expect(demo.getByText('数据准备完成，展示真实内容。')).toBeVisible();await expect(demo.getByRole('status')).toHaveCount(0);
 });
+
+test('Chinese Segmented labels stay on one line in a flex toolbar', async ({ page }) => {
+  await page.goto('/#/segmented', { waitUntil: 'domcontentloaded' });
+  const demo = page.getByRole('region', { name: '切换视图' });
+  await demo.getByRole('button', { name: '编辑代码' }).click();
+  await demo.locator('textarea').fill('<div style={{display:"flex",justifyContent:"space-between"}}><b>数据库工作台</b><Segmented options={["数据","结构","SQL"]}/></div>');
+  for (const width of [1505, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const label of ['数据', '结构', 'SQL']) {
+      const option = demo.getByRole('radio', { name: label, exact: true });
+      await expect(option).toBeVisible();
+      const text = option.locator('..').getByText(label, { exact: true });
+      expect(await text.evaluate(span => {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        return range.getClientRects().length;
+      })).toBe(1);
+    }
+  }
+});
